@@ -51,14 +51,13 @@ orocreate-catkin-pkg rtt_listener component
 
 ## Code your components
 
-We will create 
 ### Writing a publisher
 
 ```
 cd ~/catkin_ws/src/rtt_talker/src
 ```
 
-edit rtt_talker-component.cpp
+  * edit rtt_talker-component.cpp
 edit rtt_talker-component.hpp
 
 ### Writing a publisher
