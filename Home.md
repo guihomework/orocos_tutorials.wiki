@@ -115,7 +115,7 @@ If you already did the ROS tutorials WritingPublisherSubscriber http://wiki.ros.
 
 To simplify, we copy paste the commands from [there](http://wiki.ros.org/catkin/Tutorials/create_a_workspace)
 
-```
+```bash
 source /opt/ros/indigo/setup.bash
 mkdir -p ~/catkin_ws/src
 cd ~/catkin_ws/src
@@ -128,7 +128,7 @@ catkin build
 
 Similarly to ROS [CreatingPackage](http://wiki.ros.org/ROS/Tutorials/CreatingPackage), there is a way to create orocos packages for catkin
 
-```
+```bash
  orocreate-catkin-pkg <package> [type]
 ```
 
@@ -136,7 +136,7 @@ The only difference is that we cannot set the dependencies but can define which 
 
 We need 2 components, a talker and a listener
 
-```
+```bash
 cd ~/catkin_ws/src
 orocreate-catkin-pkg rtt_talker component
 orocreate-catkin-pkg rtt_listener component
@@ -146,21 +146,21 @@ orocreate-catkin-pkg rtt_listener component
 
 ### Writing a publisher
 
-```
+```bash
 cd ~/catkin_ws/src/rtt_talker/src
 ```
 
 #### edit rtt_talker-component.cpp
 
   * At the top add includes permitting to declare ports
-```
+```c++
 #include <rtt/Port.hpp>
-#include<std_msgs/String.h>
+#include <std_msgs/String.h>
 ```
 
   * In the class add a port declaration and some internal storage places
 
-```
+```c++
 protected :
   RTT::OutputPort <std_msgs::String> output_port;
   int init_count;
@@ -170,27 +170,85 @@ private :
   std::stringstream sstream;
 ```
 
-
 #### edit rtt_talker-component.hpp
 
   * In the Constructor() instantiate a property and a port
-```
+```c++
 init_count = 0;
 this->addProperty("init_count", init_count);
 ports()->addPort("Out", output_port);
 ```
 
   * In the configureHook() initialize the counter
-```
+```c++
 count = init_count;
 ```
+
+  * Add the publishing to the updateHook()
+```c++
+// DONT INITIALIZE MEM at RUNTIME std_msgs::String msg ;
+// DONT INITIALIZE MEM at RUNTIME std::stringstream sstream ;
+std::cout << "Rtt_talker talking !" << std::endl;
+sstream << "hello world" << count;
+msg.data = sstream.str();
+output_port.write(msg);
+sstream.str(std::string());
+sstream.clear();
+++count;
+```
+
 
 
 ### Writing a publisher
 
-```
+```bash
 cd ~/catkin_ws/src/rtt_listener/src
 ```
+#### edit rtt_listener-component.cpp
+  * At the top add includes permitting to declare ports
+```c++
+#include <rtt/Port.hpp>
+#include <std_msgs/String.h>
+```
 
-edit rtt_listener-component.cpp
-edit rtt_listener-component.hpp
+  * In the class add a port declaration and some internal storage places
+
+```c++
+protected:
+  RTT::InputPort <std_msgs::String> input_port;
+private :
+  std_msgs::String msg;
+```
+
+#### edit rtt_listener-component.hpp
+
+  * Instantiate a port in the *Constructor()*
+```
+ports()->addPort("In", input_port);
+```
+
+  * Read and print the incoming message in the *updateHook()*
+```
+// DONT INITIALIZE MEM at RUNTIME std_msgs::String msg;
+std::cout << "Rtt_listener listening !" << std::endl;
+if (input_port.read(msg) == RTT::NewData)
+{
+  std::cout << "I heard : [" << msg.data << "]" << std::endl;
+}
+```
+
+### Writing a Deployer
+
+### Edit deploy.lua at the root/src of your workspace
+```lua
+require "rttlib"
+require "rttros"
+tc = rtt.getTC()
+d = tc:getPeer("Deployer")
+-- ROS integration
+d:import("rtt_rosnode")
+d:import("rtt_roscomm")
+--d:import("rtt_std_msgs")
+d:import("rtt_talker")
+d:import("rtt_listener")
+```
