@@ -223,12 +223,12 @@ private :
 #### edit rtt_listener-component.hpp
 
   * Instantiate a port in the *Constructor()*
-```
+```c++
 ports()->addPort("In", input_port);
 ```
 
   * Read and print the incoming message in the *updateHook()*
-```
+```c++
 // DONT INITIALIZE MEM at RUNTIME std_msgs::String msg;
 std::cout << "Rtt_listener listening !" << std::endl;
 if (input_port.read(msg) == RTT::NewData)
@@ -240,6 +240,8 @@ if (input_port.read(msg) == RTT::NewData)
 ### Writing a Deployer
 
 ### Edit deploy.lua at the root/src of your workspace
+
+  * General stuff
 ```lua
 require "rttlib"
 require "rttros"
@@ -251,4 +253,38 @@ d:import("rtt_roscomm")
 --d:import("rtt_std_msgs")
 d:import("rtt_talker")
 d:import("rtt_listener")
+```
+
+  * Listener
+```lua
+-- listener
+lstname = " LST "
+d : loadComponent ( lstname , " Rtt_listener " )
+d : setActivity ( lstname , 0 .05 , 10 , r t t . g l o b a l s . O R O _ S C H E D _ R T )
+lst = d : getPeer ( lstname )
+lst : configure ()
+```
+
+  * talker
+```lua
+-- talker
+tlkname = " TLK "
+d : loadComponent ( tlkname , " Rtt_talker " )
+d : setActivity ( tlkname , 0 .1 , 10 , r t t . g l o b a l s . O R O _ S C H E D _ R T )
+tlk = d : getPeer ( tlkname )
+-- myprop = tlk : getProperty (" init_count ")
+-- myprop : set (200)
+tlk : configure ()
+```
+
+  * Connection
+```lua
+-- connection
+d : connect ( " TLK.Out " , " LST.In " , rtt.Variable ( " ConnPolicy " ))
+-- connect to ros
+-- local ros = rtt.provides (" ros ")
+--d : stream (" TLK.Out " , ros : topic ("/ chatter "))
+--d : stream (" LST.In " , ros : topic ("/ chatter ")))
+lst : start ()
+tlk : start ()
 ```
