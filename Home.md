@@ -239,9 +239,9 @@ if (input_port.read(msg) == RTT::NewData)
 
 ### Writing a Deployer
 
-### Edit deploy.lua at the root/src of your workspace
+#### Edit deploy.lua at the root/src of your workspace
 
-  * General stuff
+  * Access the deployer and import all the required components
 ```lua
 require "rttlib"
 require "rttros"
@@ -255,36 +255,78 @@ d:import("rtt_talker")
 d:import("rtt_listener")
 ```
 
-  * Listener
+  * Instantiate a Listener, set its activity to be 0 (non-periodic), and configure it
 ```lua
--- listener
-lstname = " LST "
-d : loadComponent ( lstname , " Rtt_listener " )
-d : setActivity ( lstname , 0 .05 , 10 , r t t . g l o b a l s . O R O _ S C H E D _ R T )
-lst = d : getPeer ( lstname )
-lst : configure ()
+--listener
+lstname ="LST"
+d:loadComponent(lstname, "Rtt_listener")
+d:setActivity(lstname, 0.0, 10, rtt.globals.ORO_SCHED_RT)
+lst = d:getPeer(lstname)
+lst:configure()
 ```
 
-  * talker
+  * Instantiate a Talker, set its activity to 10 Hz
 ```lua
--- talker
-tlkname = " TLK "
-d : loadComponent ( tlkname , " Rtt_talker " )
-d : setActivity ( tlkname , 0 .1 , 10 , r t t . g l o b a l s . O R O _ S C H E D _ R T )
-tlk = d : getPeer ( tlkname )
--- myprop = tlk : getProperty (" init_count ")
--- myprop : set (200)
-tlk : configure ()
+--talker
+tlkname = "TLK"
+d:loadComponent(tlkname, "Rtt_talker")
+d:setActivity(tlkname, 0.1 , 10, rtt.globals.ORO_SCHED_RT)
+tlk = d:getPeer(tlkname)
+--myprop = tlk:getProperty("init_count")
+--myprop:set(200)
+tlk:configure()
 ```
 
-  * Connection
+  * Connect the components together (and prepare connection to ROS for next steps), and start them
 ```lua
 -- connection
-d : connect ( " TLK.Out " , " LST.In " , rtt.Variable ( " ConnPolicy " ))
+d:connect("TLK.Out", "LST.In", rtt.Variable("ConnPolicy"))
 -- connect to ros
--- local ros = rtt.provides (" ros ")
---d : stream (" TLK.Out " , ros : topic ("/ chatter "))
---d : stream (" LST.In " , ros : topic ("/ chatter ")))
-lst : start ()
-tlk : start ()
+--local ros = rtt.provides("ros")
+--d:stream("TLK.Out", ros:topic("/chatter"))
+--d:stream("LST.In", ros:topic("/chatter")))
+lst:start()
+tlk:start()
 ```
+
+### Deploy OROCOS only
+
+```bash
+catkin build
+(in another terminal) source ~/catkin_ws/devel/setup.bash
+roscore
+(in another terminal) source ~/catkin_ws/devel/setup.bash
+cd ~/catkin_ws/src
+rttlua -i deploy.lua
+```
+What do you notice ?
+>! The Listener does not print messages, nothing wakes it up
+
+### Deploy OROCOS only (Polling)
+
+Change the periodicity of the listener to make it poll every second on the input
+```lua
+d:setActivity(lstname, 1, 10, rtt.globals.ORO_SCHED_RT)
+```
+Is it working ? What happens ?
+>! The Listener now wakes up every second and prints the current message, but loses messages due to slower polling than publishing
+
+### Deploy OROCOS only (Event-based)
+
+Change the periodicity of the listener back to 0
+```lua
+d:setActivity(lstname, 1, 0, rtt.globals.ORO_SCHED_RT)
+```
+
+Make the Port Event-based in the listener
+
+```c++
+ports()->addEventPort("In", input_port);
+```
+Recompile and Redeploy
+```bash
+catkin build
+rttlua -i deploy.lua
+```
+Is it working ?
+>! The Listener now wakes up when a messages arrives on the port, no message is lost
