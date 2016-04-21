@@ -300,7 +300,7 @@ cd ~/catkin_ws/src
 rttlua -i deploy.lua
 ```
 What do you notice ?
->! The Listener does not print messages, nothing wakes it up
+<a id="spoiler1" href="#spoiler1" title="The Listener does not print messages, nothing wakes it up">Hover this text to find out</a>
 
 ### Deploy OROCOS only (Polling)
 
@@ -309,7 +309,8 @@ Change the periodicity of the listener to make it poll every second on the input
 d:setActivity(lstname, 1, 10, rtt.globals.ORO_SCHED_RT)
 ```
 Is it working ? What happens ?
->! The Listener now wakes up every second and prints the current message, but loses messages due to slower polling than publishing
+<a id="spoiler2" href="#spoiler2" title="The Listener now wakes up every second and prints the current message, but loses messages due to slower polling than publishing">Hover this text to find out</a>
+
 
 ### Deploy OROCOS only (Event-based)
 
@@ -329,4 +330,50 @@ catkin build
 rttlua -i deploy.lua
 ```
 Is it working ?
->! The Listener now wakes up when a messages arrives on the port, no message is lost
+<a id="spoiler3" href="#spoiler3" title="The Listener now wakes up when a messages arrives on the port, no message is lost">Hover this text to find out</a>
+
+### Change properties
+
+Comment out 
+```lua
+myprop=tlk:getProperty("init_count")
+myprop:set(200)
+```
+Did you notice the change ?
+
+<a id="spoiler4" href="#spoiler4" title="The message start at 200 now">Hover this text to find out</a>
+
+### Deploy OROCOS chatting + ROS listening
+
+Comment out ROS Out stream connection and the typekit
+```lua
+d:import("rtt_std_msgs")
+d:stream("TLK.Out",ros:topic("/chatter"))
+```
+
+Start the ROS listener first then Lua deployer
+```bash
+rosrun beginner_tutorials listener
+rttlua -i deploy.lua
+```
+
+What do you notice ?
+<a id="spoiler5" href="#spoiler5" title="The message starts at 203 or so, some messages are lost due to the stream creation">Hover this text to find out</a>
+
+### Deploy OROCOS listening + ROS chatting
+
+Comment ROS Out stream connection and talker and comment out ROS In stream connection, also stop the OROCOS talker
+```lua
+--d:stream("TLK.Out",ros:topic("/chatter"))
+d:stream("LST.In",ros:topic("/chatter"))
+--tlk:start()
+```
+
+Start the Lua deployer first then ROS talker
+```bash
+rttlua -i deploy.lua
+rosrun beginner_tutorials talker
+```
+
+What do you notice ?
+<a id="spoiler6" href="#spoiler6" title="The message starts at 3 or so, some messages are lost due to the stream creation">Hover this text to find out</a>
