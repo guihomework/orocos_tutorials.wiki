@@ -10,15 +10,108 @@ This repository contains material for a basic Talker / Listener tutorial for ORO
   * Deploying components and periodicity changing
   * Connecting to ROS
 
+# Quick OROCOS Intro
+
+## What is OROCOS ?
+
+A C++ framework for component-based robot control
+
+  * Features that we use
+    * Multi-platform (Linux, Windows, Mac)
+    * Extension to robotics framework : ROS / Rock / Yarp
+    * Run-time and realtime configurable
+    * Integrated state-machine (FSM or rFSM)
+  * Part of the tools that we use
+    * RTT : RealTime Toolkit : realtime environment running components
+    * OCL : Orocos Component Library : setting up applications
+ 
+## Developing with OROCOS
+
+  * Component
+    * All components run in a single process in single computer mode
+    * Multi-process mode uses interprocess dataflow (MQueue)
+    * 1 component = 1 thread allocated for the execution engine
+    * Local and remote (seen by peers) ports
+  * Scripting
+    * OPS (Orocos Program Script): RT functional prog. calls method/sends command
+    * OSD (Orocos State-machine Description)
+    * Lua
+  * Deployment
+    * Components are imported, loaded, configured, connected, started
+    * Services loaded and installed, Peers added
+    * Unloading only if not running
+    * Protection on bad connecting request (input to input)
+
+## OROCOS scheme
+  PUT A PICTURE HERE
+
+## Components inherit TaskContext
+
+  * Task State (Init / Stopped / PreOperational / Running)
+  * Task Code
+    * configureHook
+    * startHook
+    * updateHook
+    * stopHook
+    * cleanupHook
+  * Activity : periodic or even-based
+  * Properties
+  * Ports / Event Ports : Basic types (int, float, string) or TypeKit based
+
+more details http://www.orocos.org/stable/documentation/rtt/v2.x/doc-xml/orocos-components-manual.html
+
+## Services and Operations
+
+  * Services
+    * Provide functionality to a component
+    * Can be added afterwards to the component at configuration time
+    * Composed of one or more Operations
+  * Operations
+    * Define the function
+    * Can run in Caller (client) or in Target (Own) thread
+    * Called (blocking) similar to rosservice or Sent (non-blocking) similar but simpler than _actionlib_
+
+more details http://www.orocos.org/stable/documentation/rtt/v2.x/doc-xml/orocos-components-manual.html
+
+## Deployment  (with LUA)
+Lua scripting language is used
+  * The Deployer is the top level component
+  * Only the Deployer can deploy other components
+  * All its components are its peers
+  * A component can also have peers
+  * Common commands
+    * require : loads services
+    * import : import components (like including a class) and typekits (like including a type)
+    * loadComponent : instantiate a component
+    * setActivity : set the periodicity of a component
+    * getPeer : access a component instance
+    * provides : access loaded services
+
+more info http://www.orocos.org/wiki/orocos/toolchain/luacookbook
+
+## Cheat Sheet
+  http://www.orocos.org/stable/documentation/rtt/v2.x/doc-xml/orocos_cheat_sheet.pdf
+
+
 # Tutorial 
+
+## Objective
+
+A Talker/Listener scheme will help discover different aspects
+  * Creating Components
+  * Using ports and properties
+  * Deploying components and periodicity changing
+  * Connecting to ROS
+
+## Pre-requisite
 
 We suppose you have the orocos_toolchain installed as well as rtt_ros_integration metapackage
 
-## Create your Environment
+## Environment setup
 
 ### Create a workspace
 
-If you already did the ROS totorials WritingPublisherSubscriber, skip this part as we use the same workspace
+If you already did the ROS tutorials WritingPublisherSubscriber http://wiki.ros.org/ROS/Tutorials/WritingServiceClient%28c%2B%2B%29 , skip this part as we use the same workspace
 
 To simplify, we copy paste the commands from [there](http://wiki.ros.org/catkin/Tutorials/create_a_workspace)
 
@@ -57,8 +150,41 @@ orocreate-catkin-pkg rtt_listener component
 cd ~/catkin_ws/src/rtt_talker/src
 ```
 
-  * edit rtt_talker-component.cpp
-edit rtt_talker-component.hpp
+#### edit rtt_talker-component.cpp
+
+  * At the top add includes permitting to declare ports
+```
+#include <rtt/Port.hpp>
+#include<std_msgs/String.h>
+```
+
+  * In the class add a port declaration and some internal storage places
+
+```
+protected :
+  RTT::OutputPort <std_msgs::String> output_port;
+  int init_count;
+private :
+  int count;
+  std_msgs::String msg;
+  std::stringstream sstream;
+```
+
+
+#### edit rtt_talker-component.hpp
+
+  * In the Constructor() instantiate a property and a port
+```
+init_count = 0;
+this->addProperty("init_count", init_count);
+ports()->addPort("Out", output_port);
+```
+
+  * In the configureHook() initialize the counter
+```
+count = init_count;
+```
+
 
 ### Writing a publisher
 
